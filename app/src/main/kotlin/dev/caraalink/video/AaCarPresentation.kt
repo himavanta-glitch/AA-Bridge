@@ -47,6 +47,7 @@ class AaCarPresentation(
 ) : Presentation(context, display) {
 
     private var surface: Surface? = null
+    private var youtube: CarYoutubeOverlay? = null
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
 
     @SuppressLint("ClickableViewAccessibility")
@@ -90,7 +91,7 @@ class AaCarPresentation(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> 1
                 MotionEvent.ACTION_MOVE -> {
                     val now = android.os.SystemClock.uptimeMillis()
-                    if (now - lastMoveAt < 30) return@setOnTouchListener true
+                    if (now - lastMoveAt < 16) return@setOnTouchListener true
                     lastMoveAt = now
                     2
                 }
@@ -166,8 +167,18 @@ class AaCarPresentation(
         }
         root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // YouTube sits on top of Android Auto, so the AA session keeps running underneath.
+        val overlay = CarYoutubeOverlay(context)
+        youtube = overlay
+        root.addView(overlay.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(overlay.openButton, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL))
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
         setContentView(root)
+    }
+
+    override fun onStop() {
+        youtube?.close()
+        super.onStop()
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(

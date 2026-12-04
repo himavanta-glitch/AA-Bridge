@@ -67,6 +67,11 @@
             android:title="Car profiles"
             android:summary="Save/load video and AA settings per car (screen shape, resolution, fill mode, etc.)" />
         <SwitchPreferenceCompat
+            android:key="video_low_res"
+            android:title="Resolusi rendah 800x480"
+            android:summary="Lebih ringan, gambar sedikit lebih lembut. Matikan untuk kembali ke 720p."
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
             android:key="video_downscale_720p"
             android:title="Downscale resolution"
             android:summary="Send AA a 720p frame instead of 1080p -- fewer pixels for the same adaptive bitrate to cover, less blocky. Separate from Custom resolution below."

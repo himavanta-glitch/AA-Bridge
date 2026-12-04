@@ -181,7 +181,9 @@ object AaServiceDiscovery {
         // adaptive bitrate is making 1080p blocky. Only changes what the
         // *default* (non-custom) path resolves to -- Custom resolution
         // still wins outright below when it's set.
-        val defaultRes = if (AppSettings.videoDownscale720p(context)) {
+        val defaultRes = if (!portrait && AppSettings.videoLowRes(context)) {
+            AaResolution.R800X480
+        } else if (AppSettings.videoDownscale720p(context)) {
             if (portrait) AaResolution.R720X1280 else AaResolution.R1280X720
         } else if (portrait) AaResolution.R1080X1920 else AaResolution.R1920X1080
         val resolution = if (customWh != null) {

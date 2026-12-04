@@ -153,6 +153,10 @@ object AppSettings {
      * same bitrate. Only applies to the plain auto-resolution path --
      * Custom resolution still wins outright when it's set.
      */
+    /** Landscape only: ask AA for 800x480, the lightest size it offers. */
+    fun videoLowRes(context: Context): Boolean =
+        prefs(context).getBoolean("video_low_res", true)
+
     fun videoDownscale720p(context: Context): Boolean =
         prefs(context).getBoolean("video_downscale_720p", true)
 
