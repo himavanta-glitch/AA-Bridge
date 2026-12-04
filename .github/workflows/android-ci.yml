@@ -9,7 +9,7 @@ run-name: >-
 
 on:
   push:
-    branches: [main]
+    branches: [main, xl7-youtube]
   pull_request:
 
 permissions:
