@@ -2,6 +2,7 @@ package dev.caraalink.video
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.location.Location
@@ -23,6 +24,8 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * A YouTube-only browser drawn on the car screen. The picture is covered unless
@@ -89,7 +92,14 @@ class CarYoutubeOverlay(private val context: Context) {
         val page = WebView(context)
         page.settings.javaScriptEnabled = true
         page.settings.domStorageEnabled = true
+        val adBlock = context.assets.open("yt-adblock.js").bufferedReader().use { it.readText() }
+        // Must run before YouTube's own scripts; older WebViews fall back to page start.
+        val early = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        if (early) WebViewCompat.addDocumentStartJavaScript(page, adBlock, setOf("https://*.youtube.com"))
         page.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
+                if (!early && isYoutube(Uri.parse(url))) v.evaluateJavascript(adBlock, null)
+            }
             // Returning true blocks the page: only YouTube may load.
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest) =
                 request.isForMainFrame && !isYoutube(request.url)
@@ -120,6 +130,8 @@ class CarYoutubeOverlay(private val context: Context) {
 
         val bar = LinearLayout(context)
         bar.addView(button("Android Auto") { close() })
+        bar.addView(button("Video") { page.loadUrl("https://m.youtube.com/") })
+        bar.addView(button("Musik") { page.loadUrl("https://music.youtube.com/") })
         bar.addView(button("Cari") { keys.visibility = if (keys.visibility == View.GONE) View.VISIBLE else View.GONE })
         bar.addView(button("Kembali") { if (page.canGoBack()) page.goBack() })
 
@@ -188,7 +200,9 @@ class CarYoutubeOverlay(private val context: Context) {
             button("Spasi") { typed.append(" ") },
             button("Hapus") { typed.text = typed.text.dropLast(1) },
             button("OK") {
-                web?.loadUrl("https://m.youtube.com/results?search_query=" + Uri.encode(typed.text.toString()))
+                val music = web?.url?.startsWith("https://music.youtube.com") == true
+                val search = if (music) "https://music.youtube.com/search?q=" else "https://m.youtube.com/results?search_query="
+                web?.loadUrl(search + Uri.encode(typed.text.toString()))
                 typed.text = ""
                 board.visibility = View.GONE
             },
