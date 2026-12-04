@@ -233,7 +233,13 @@ fun HomeScreen(onOpenSettings: () -> Unit, onOpenNearby: () -> Unit, showSupport
 private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpenNearby: () -> Unit) {
     val context = LocalContext.current
     when (state) {
-        HomeState.READY -> GlowButton(stringResource(R.string.home_connect_wireless), onOpenNearby)
+        HomeState.READY -> {
+            GlowButton(stringResource(R.string.home_connect_wireless), onOpenNearby)
+            Spacer(Modifier.height(4.dp))
+            DashLink(stringResource(R.string.home_connect_hotspot)) {
+                startWireless(context, UsbLinkForegroundService.HOTSPOT_ADDRESS)
+            }
+        }
         HomeState.SEARCHING, HomeState.CONNECTING -> DashLink(stringResource(R.string.home_use_another_car), onOpenNearby)
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) DashLink(stringResource(R.string.home_disconnect)) { stopLink(context) }
         HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })

@@ -62,7 +62,7 @@ class SocketTransport(
         while (running.get()) {
             val socket = try { server.accept() } catch (e: IOException) { break }
             val iface = runCatching { java.net.NetworkInterface.getByInetAddress(socket.localAddress)?.name }.getOrNull()
-            if (!acceptsInterface(iface)) {
+            if (!acceptsInterface(iface) && !(allowLan && acceptsLanInterface(iface))) {
                 logger.log("refused tcp:$port from ${socket.remoteSocketAddress} on $iface")
                 runCatching { socket.close() }
                 continue
@@ -146,6 +146,13 @@ class SocketTransport(
     companion object {
         /** The car only reaches us over Wi-Fi Direct; anyone on the phone's other networks is refused. */
         internal fun acceptsInterface(name: String?): Boolean = name?.startsWith("p2p") == true
+
+        /** Wi-Fi and hotspot interfaces, never mobile data. Only trusted while hotspot mode is on. */
+        internal fun acceptsLanInterface(name: String?): Boolean =
+            name != null && listOf("wlan", "swlan", "ap", "softap").any { name.startsWith(it) }
+
+        @Volatile
+        var allowLan = false
 
         const val PXC_PORT = 10922
         val PORTS = listOf(PXC_PORT, 10921, 10920)

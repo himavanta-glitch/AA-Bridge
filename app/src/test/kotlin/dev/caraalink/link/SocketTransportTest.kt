@@ -12,4 +12,13 @@ class SocketTransportTest {
         assertFalse(SocketTransport.acceptsInterface("lo"))
         assertFalse(SocketTransport.acceptsInterface(null))
     }
+
+    @Test
+    fun hotspotModeNeverAcceptsMobileData() {
+        assertTrue(SocketTransport.acceptsLanInterface("wlan0"))
+        assertTrue(SocketTransport.acceptsLanInterface("ap0"))
+        assertTrue(SocketTransport.acceptsLanInterface("swlan0"))
+        assertFalse(SocketTransport.acceptsLanInterface("rmnet_data0"))
+        assertFalse(SocketTransport.acceptsLanInterface(null))
+    }
 }

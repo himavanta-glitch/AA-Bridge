@@ -20,6 +20,8 @@
     <string name="home_ready_title">Ready to drive</string>
     <string name="home_ready_body">Plug into the car, or go wireless.</string>
     <string name="home_connect_wireless">Connect without a cable</string>
+    <string name="home_connect_hotspot">Hubungkan lewat hotspot (percobaan)</string>
+    <string name="hotspot_car_name">Mobil (hotspot)</string>
     <string name="home_searching_body">Looking for your car… Keep the car screen on.</string>
     <string name="home_use_another_car">Use another car</string>
     <string name="home_connecting_title">Connecting…</string>

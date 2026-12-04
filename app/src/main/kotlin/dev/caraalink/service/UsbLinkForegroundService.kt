@@ -34,6 +34,7 @@ import dev.caraalink.link.QdTransport
 import dev.caraalink.link.SocketTransport
 import dev.caraalink.wireless.CarHello
 import dev.caraalink.wireless.CarMatch
+import dev.caraalink.wireless.HotspotFinder
 import dev.caraalink.wireless.NearbyDevice
 import dev.caraalink.wireless.RememberedCar
 import dev.caraalink.wireless.WirelessLink
@@ -85,6 +86,7 @@ class UsbLinkForegroundService : Service() {
     private var wirelessStreamed = false
     private var wirelessTimeout: Runnable? = null
     private var reconnectUntil = 0L
+    private var hotspot: HotspotFinder? = null
 
     private val stateListener: (ConnectionSnapshot) -> Unit = {
         updateNotification(it)
@@ -151,6 +153,11 @@ class UsbLinkForegroundService : Service() {
             }
             ACTION_START_WIRELESS -> {
                 val address = intent.getStringExtra(EXTRA_CAR_ADDRESS)
+                // "Try again" after a hotspot search comes back here with the hotspot address.
+                if (address == HOTSPOT_ADDRESS) {
+                    beginHotspot()
+                    return START_NOT_STICKY
+                }
                 val target = address?.let { RememberedCar(intent.getStringExtra(EXTRA_CAR_NAME) ?: it, it) }
                     ?: AppSettings.wirelessCar(this)
                 beginWireless(target)
@@ -368,6 +375,36 @@ class UsbLinkForegroundService : Service() {
         armWirelessTimeout(SEARCH_TIMEOUT_MS) { endWireless(WirelessPhase.NOT_FOUND) }
     }
 
+    /** The car and phone share a normal Wi-Fi network: the phone's hotspot, or the car's. */
+    private fun beginHotspot() {
+        startForegroundWithMic(wireless = true)
+        if (ConnectionStateHolder.snapshot.link == CarLink.CABLE) {
+            wirelessLog.log("start hotspot ignored: cable session active")
+            if (session == null) stopSelfCleanly()
+            return
+        }
+        wirelessLog.log("start hotspot mode")
+        stopping = false
+        acquireWakeLock()
+        closeWireless(disconnect = true)
+        val target = RememberedCar(getString(R.string.hotspot_car_name), HOTSPOT_ADDRESS)
+        wirelessTarget = target
+        wirelessStreamed = false
+        SocketTransport.allowLan = true
+        ConnectionStateHolder.update {
+            it.copy(link = CarLink.WIRELESS, wireless = WirelessPhase.SEARCHING, suggestion = null,
+                phase = ConnectionPhase.DISCONNECTED, target = target)
+        }
+        startWirelessSession(fresh = true)
+        searchHotspot()
+        armWirelessTimeout(HOTSPOT_TIMEOUT_MS) { endWireless(WirelessPhase.NOT_FOUND) }
+    }
+
+    private fun searchHotspot() {
+        hotspot?.stop()
+        hotspot = HotspotFinder(packageName, wirelessLog).also { it.start() }
+    }
+
     private fun startWirelessSession(fresh: Boolean = false) {
         session?.stop()
         session = null
@@ -468,7 +505,8 @@ class UsbLinkForegroundService : Service() {
         cancelWirelessTimeout()
         reconnectUntil = 0L
         wirelessStreamed = true
-        AppSettings.setWirelessCar(this, target)
+        // A hotspot link has no car address worth remembering over the Wi-Fi Direct one.
+        if (target.address != HOTSPOT_ADDRESS) AppSettings.setWirelessCar(this, target)
         ConnectionStateHolder.update { it.copy(wireless = WirelessPhase.IDLE, suggestion = null) }
         wirelessLog.log("streaming to '${target.name}' -- remembered")
     }
@@ -476,6 +514,14 @@ class UsbLinkForegroundService : Service() {
     /** The car closed its connections; a group that is still up gets a fresh session and one more hello. */
     private fun onWirelessSessionEnded(reason: String) {
         session = null
+        if (!stopping && hotspot != null) {
+            wirelessLog.log("hotspot session ended: $reason -- searching again")
+            ConnectionStateHolder.update { it.copy(wireless = WirelessPhase.RECONNECTING) }
+            startWirelessSession()
+            searchHotspot()
+            armWirelessTimeout(RECONNECT_WINDOW_MS) { endWireless(WirelessPhase.IDLE) }
+            return
+        }
         if (stopping || wirelessLink == null) return
         wirelessLog.log("wireless session ended: $reason")
         val host = carHost ?: return
@@ -497,6 +543,9 @@ class UsbLinkForegroundService : Service() {
             it.close()
         }
         wirelessLink = null
+        hotspot?.stop()
+        hotspot = null
+        SocketTransport.allowLan = false
         wirelessTarget = null
         connectingTo = null
         carHost = null
@@ -689,5 +738,7 @@ class UsbLinkForegroundService : Service() {
         const val ACTION_START_WIRELESS = "dev.caraalink.service.action.START_WIRELESS"
         const val EXTRA_CAR_ADDRESS = "car_address"
         const val EXTRA_CAR_NAME = "car_name"
+        const val HOTSPOT_ADDRESS = "hotspot"
+        private const val HOTSPOT_TIMEOUT_MS = 90_000L
     }
 }
