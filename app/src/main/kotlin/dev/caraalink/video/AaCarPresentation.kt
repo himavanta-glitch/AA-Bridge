@@ -171,7 +171,21 @@ class AaCarPresentation(
         val overlay = CarYoutubeOverlay(context)
         youtube = overlay
         root.addView(overlay.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        root.addView(overlay.openButton, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL))
+        root.addView(overlay.openButton, FrameLayout.LayoutParams(0, 0, Gravity.BOTTOM or Gravity.START))
+        // In the free space of AA's bottom bar, between the app icons and the microphone.
+        // Fractions of the screen, measured on the XL7 head unit.
+        root.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            val size = ((b - t) * 0.10f).toInt()
+            val lp = overlay.openButton.layoutParams as FrameLayout.LayoutParams
+            if (size > 0 && lp.width != size) {
+                lp.width = size
+                lp.height = size
+                lp.leftMargin = ((r - l) * 0.76f).toInt() - size / 2
+                lp.bottomMargin = ((b - t) * 0.023f).toInt()
+                overlay.openButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.45f)
+                overlay.openButton.post { overlay.openButton.layoutParams = lp }
+            }
+        }
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
         setContentView(root)
     }

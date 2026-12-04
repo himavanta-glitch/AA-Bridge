@@ -3,6 +3,7 @@ package dev.caraalink.video
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -37,7 +38,19 @@ class CarYoutubeOverlay(private val context: Context) {
         visibility = View.GONE
         isClickable = true // keep touches away from Android Auto underneath
     }
-    val openButton: Button = button("YouTube") { open() }
+    /** Round icon sized and placed by the presentation, to sit in Android Auto's bottom bar. */
+    val openButton = TextView(context).apply {
+        text = "\u25B6"
+        contentDescription = "YouTube"
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        setTextColor(Color.DKGRAY)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.WHITE)
+        }
+        setOnClickListener { open() }
+    }
 
     private var web: WebView? = null
     private var cover: TextView? = null
