@@ -148,7 +148,13 @@ fun SetupScreen(onDone: () -> Unit, onOpenNearby: () -> Unit) {
                     }
                 }
                 StepCard(4, step, R.string.setup_car_title, R.string.setup_car_body) {
-                    TextButton(onClick = onOpenNearby) { Text(stringResource(R.string.home_connect_wireless)) }
+                    Column {
+                        TextButton(onClick = onOpenNearby) { Text(stringResource(R.string.home_connect_wireless)) }
+                        TextButton(onClick = {
+                            startWireless(context, dev.caraalink.service.UsbLinkForegroundService.HOTSPOT_ADDRESS)
+                            onDone() // the home screen shows the search progress
+                        }) { Text(stringResource(R.string.home_connect_hotspot)) }
+                    }
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SendLogsLink() }
                 Spacer(Modifier.height(24.dp))

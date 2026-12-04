@@ -247,6 +247,7 @@ private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpen
             GlowButton(stringResource(R.string.home_try_again), { retryWireless(context, connection) })
             Spacer(Modifier.height(4.dp))
             DashLink(stringResource(R.string.home_choose_car), onOpenNearby)
+            DashLink(stringResource(R.string.home_connect_hotspot)) { startWireless(context, dev.caraalink.service.UsbLinkForegroundService.HOTSPOT_ADDRESS) }
         }
         HomeState.WIFI_OFF -> {
             AmberButton(stringResource(R.string.home_wifi_settings), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })

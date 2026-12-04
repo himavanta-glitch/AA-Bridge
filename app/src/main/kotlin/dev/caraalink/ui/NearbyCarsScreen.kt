@@ -104,6 +104,11 @@ fun NearbyCarsScreen(onBack: () -> Unit, onConnecting: () -> Unit) {
 
     SubScreen(stringResource(R.string.nearby_title), onBack) {
         Column(Modifier.padding(horizontal = 16.dp)) {
+            // Above the Wi-Fi check: a phone running its own hotspot reports Wi-Fi as off.
+            DashLink(stringResource(R.string.home_connect_hotspot)) {
+                startWireless(context, dev.caraalink.service.UsbLinkForegroundService.HOTSPOT_ADDRESS)
+                onConnecting()
+            }
             when {
                 !granted -> NoticeCard(
                     title = stringResource(R.string.nearby_permission_title),
