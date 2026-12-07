@@ -92,7 +92,12 @@ class CarYoutubeOverlay(private val context: Context) {
 
     @SuppressLint("SetJavaScriptEnabled", "MissingPermission")
     private fun open() {
-        if (web != null) return
+        if (web != null) {
+            // Playing in the background: bring the same page back, so nothing restarts.
+            view.layoutParams = FrameLayout.LayoutParams(match, match)
+            openButton.visibility = View.GONE
+            return
+        }
         val page = WebView(context)
         page.settings.javaScriptEnabled = true
         page.settings.domStorageEnabled = true
@@ -138,7 +143,7 @@ class CarYoutubeOverlay(private val context: Context) {
         holder.addView(blocked, FrameLayout.LayoutParams(match, match))
 
         val bar = LinearLayout(context)
-        bar.addView(button("Android Auto") { close() })
+        bar.addView(button("Android Auto") { minimize() })
         bar.addView(button("Video") { page.loadUrl("https://m.youtube.com/") })
         bar.addView(button("Musik") { page.loadUrl("https://music.youtube.com/") })
         bar.addView(button("Saluran") {
@@ -178,6 +183,16 @@ class CarYoutubeOverlay(private val context: Context) {
         page.loadUrl("https://m.youtube.com/")
     }
 
+    /**
+     * Back to Android Auto while YouTube keeps playing. The page shrinks to one pixel instead of
+     * being destroyed or hidden: a hidden WebView makes YouTube pause, a visible one does not.
+     */
+    private fun minimize() {
+        view.layoutParams = FrameLayout.LayoutParams(1, 1)
+        openButton.visibility = View.VISIBLE
+    }
+
+    /** Ends everything, including the sound. Used when the car session ends. */
     fun close() {
         main.removeCallbacks(tick)
         runCatching { location.removeUpdates(listener) }
