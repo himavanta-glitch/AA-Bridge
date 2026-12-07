@@ -23,6 +23,9 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import org.json.JSONArray
+import org.json.JSONObject
 import android.widget.TextView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -58,6 +61,7 @@ class CarYoutubeOverlay(private val context: Context) {
     private var web: WebView? = null
     private var cover: TextView? = null
     private var keyboard: View? = null
+    private val prefs = context.getSharedPreferences("car_youtube", Context.MODE_PRIVATE)
     private var fullscreen: View? = null
 
     private val main = Handler(Looper.getMainLooper())
@@ -119,6 +123,11 @@ class CarYoutubeOverlay(private val context: Context) {
         val keys = buildKeyboard()
         keys.visibility = View.GONE
         holder.addView(keys, FrameLayout.LayoutParams(match, wrap, Gravity.BOTTOM))
+        val saved = ScrollView(context).apply {
+            setBackgroundColor(Color.BLACK)
+            visibility = View.GONE
+        }
+        holder.addView(saved, FrameLayout.LayoutParams(match, match))
         val blocked = TextView(context).apply {
             setBackgroundColor(Color.BLACK)
             setTextColor(Color.WHITE)
@@ -132,6 +141,22 @@ class CarYoutubeOverlay(private val context: Context) {
         bar.addView(button("Android Auto") { close() })
         bar.addView(button("Video") { page.loadUrl("https://m.youtube.com/") })
         bar.addView(button("Musik") { page.loadUrl("https://music.youtube.com/") })
+        bar.addView(button("Saluran") {
+            if (saved.visibility == View.VISIBLE) {
+                saved.visibility = View.GONE
+            } else {
+                fillFavorites(saved, page)
+                saved.visibility = View.VISIBLE
+                keys.visibility = View.GONE
+            }
+        })
+        val saveButton = button("Simpan") {}
+        saveButton.setOnClickListener {
+            val done = saveCurrent(page)
+            saveButton.text = if (done) "Tersimpan" else "Bukan YouTube"
+            main.postDelayed({ saveButton.text = "Simpan" }, 1500)
+        }
+        bar.addView(saveButton)
         bar.addView(button("Cari") { keys.visibility = if (keys.visibility == View.GONE) View.VISIBLE else View.GONE })
         bar.addView(button("Kembali") { if (page.canGoBack()) page.goBack() })
 
@@ -199,6 +224,12 @@ class CarYoutubeOverlay(private val context: Context) {
         row(
             button("Spasi") { typed.append(" ") },
             button("Hapus") { typed.text = typed.text.dropLast(1) },
+            button("Saluran") {
+                // YouTube's channel-only filter.
+                web?.loadUrl("https://m.youtube.com/results?search_query=" + Uri.encode(typed.text.toString()) + "&sp=" + Uri.encode("EgIQAg=="))
+                typed.text = ""
+                board.visibility = View.GONE
+            },
             button("OK") {
                 val music = web?.url?.startsWith("https://music.youtube.com") == true
                 val search = if (music) "https://music.youtube.com/search?q=" else "https://m.youtube.com/results?search_query="
@@ -208,6 +239,54 @@ class CarYoutubeOverlay(private val context: Context) {
             },
         )
         return board
+    }
+
+    private fun favorites(): MutableList<Pair<String, String>> = runCatching {
+        val array = JSONArray(prefs.getString("favorites", "[]"))
+        MutableList(array.length()) { array.getJSONObject(it).let { o -> o.getString("t") to o.getString("u") } }
+    }.getOrDefault(mutableListOf())
+
+    private fun storeFavorites(list: List<Pair<String, String>>) {
+        val array = JSONArray()
+        list.forEach { array.put(JSONObject().put("t", it.first).put("u", it.second)) }
+        prefs.edit().putString("favorites", array.toString()).apply()
+    }
+
+    /** Saves the page on screen (a channel, a video or a Music page). False if it is not YouTube. */
+    private fun saveCurrent(page: WebView): Boolean {
+        val url = page.url ?: return false
+        if (!isYoutube(Uri.parse(url))) return false
+        val title = (page.title ?: url).removeSuffix(" - YouTube").removeSuffix(" - YouTube Music").trim().ifEmpty { url }
+        val list = favorites()
+        if (list.none { it.second == url }) storeFavorites(list + (title to url))
+        return true
+    }
+
+    private fun fillFavorites(panel: ScrollView, page: WebView) {
+        panel.removeAllViews()
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val list = favorites()
+        if (list.isEmpty()) {
+            column.addView(TextView(context).apply {
+                text = "Belum ada saluran tersimpan.\nBuka channel atau halaman musik, lalu tekan Simpan."
+                setTextColor(Color.WHITE)
+                textSize = 18f
+                setPadding(24, 24, 24, 24)
+            })
+        }
+        list.forEach { (title, url) ->
+            val row = LinearLayout(context)
+            row.addView(button(title) {
+                panel.visibility = View.GONE
+                page.loadUrl(url)
+            }, LinearLayout.LayoutParams(0, wrap, 1f))
+            row.addView(button("\u2715") {
+                storeFavorites(favorites().filter { it.second != url })
+                fillFavorites(panel, page)
+            })
+            column.addView(row, LinearLayout.LayoutParams(match, wrap))
+        }
+        panel.addView(column)
     }
 
     private fun button(label: String, onClick: () -> Unit) = Button(context).apply {
