@@ -99,11 +99,6 @@
 
     <PreferenceCategory android:title="Connection">
         <SwitchPreferenceCompat
-            android:key="aa_server_auto"
-            android:title="Server head unit otomatis"
-            android:summary="Nyalakan saat AA Bridge dibuka dan matikan saat mobil terputus. Perlu layanan aksesibilitas AA Bridge diaktifkan."
-            android:defaultValue="true" />
-        <SwitchPreferenceCompat
             android:key="auto_reconnect_usb"
             android:title="Auto-reconnect"
             android:summary="Reconnect automatically if the USB link drops"

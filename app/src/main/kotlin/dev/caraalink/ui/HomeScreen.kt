@@ -239,20 +239,10 @@ private fun HomeActions(state: HomeState, connection: ConnectionSnapshot, onOpen
             DashLink(stringResource(R.string.home_connect_hotspot)) {
                 startWireless(context, UsbLinkForegroundService.HOTSPOT_ADDRESS)
             }
-            DashLink(stringResource(R.string.home_stop_server)) { AndroidAutoServer.request(context, start = false) }
         }
         HomeState.SEARCHING, HomeState.CONNECTING -> DashLink(stringResource(R.string.home_use_another_car), onOpenNearby)
         HomeState.CONNECTED -> if (connection.link == CarLink.WIRELESS) DashLink(stringResource(R.string.home_disconnect)) { stopLink(context) }
-        HomeState.NEEDS_TAP -> {
-            if (dev.caraalink.aa.AaServerAccessibilityService.isEnabled(context)) {
-                AmberButton(stringResource(R.string.home_start_server_auto), { AndroidAutoServer.request(context, start = true) })
-            } else {
-                AmberButton(stringResource(R.string.home_enable_auto), {
-                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                })
-            }
-            DashLink(stringResource(R.string.open_aa)) { AndroidAutoServer.openSettings(context) }
-        }
+        HomeState.NEEDS_TAP -> AmberButton(stringResource(R.string.open_aa), { AndroidAutoServer.openSettings(context) })
         HomeState.NOT_FOUND -> {
             GlowButton(stringResource(R.string.home_try_again), { retryWireless(context, connection) })
             Spacer(Modifier.height(4.dp))

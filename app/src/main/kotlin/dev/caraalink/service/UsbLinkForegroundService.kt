@@ -90,10 +90,6 @@ class UsbLinkForegroundService : Service() {
 
     private val stateListener: (ConnectionSnapshot) -> Unit = {
         updateNotification(it)
-        dev.caraalink.aa.AaServerAutoStop.onCarState(
-            applicationContext,
-            it.phase == ConnectionPhase.ATTACHED || it.phase == ConnectionPhase.STREAMING || it.phase == ConnectionPhase.RECONNECTING,
-        )
         // A reconnect that streams again refills the budget; a dead link never streams, so it still gives up.
         if (it.phase == ConnectionPhase.STREAMING && it.link == CarLink.WIRELESS && it.wireless != WirelessPhase.IDLE) {
             handler.post { onWirelessStreaming() }

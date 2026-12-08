@@ -112,10 +112,6 @@ object AppSettings {
     fun audioStereo(context: Context): Boolean =
         prefs(context).getBoolean("audio_stereo", true)
 
-    /** Start the head unit server when AA Bridge opens, stop it when the car goes away. */
-    fun autoServer(context: Context): Boolean =
-        prefs(context).getBoolean("aa_server_auto", true)
-
     fun autoReconnectUsb(context: Context): Boolean =
         prefs(context).getBoolean("auto_reconnect_usb", true)
 
