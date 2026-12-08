@@ -189,6 +189,10 @@ class MainActivity : ComponentActivity() {
     // the attach intent here instead of onCreate.
     override fun onResume() {
         super.onResume()
+        if (intent?.getBooleanExtra(dev.caraalink.aa.AndroidAutoServer.EXTRA_STOP_SERVER, false) == true) {
+            intent.removeExtra(dev.caraalink.aa.AndroidAutoServer.EXTRA_STOP_SERVER)
+            dev.caraalink.aa.AndroidAutoServer.request(this, start = false)
+        }
         val helped = AppSettings.supportHelped(this)
         val supported = AppSettings.supported(this)
         supportBanner = helped
@@ -203,6 +207,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (AppSettings.autoServer(this)) dev.caraalink.aa.AndroidAutoServer.autoStartIfNeeded(this)
         // Opening the app connects to the remembered car; the cable and a running attempt both win.
         // Without Nearby devices the scan can only fail; Home's Connect without a cable asks for it instead.
         val canScan = checkSelfPermission(dev.caraalink.ui.NEARBY_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED

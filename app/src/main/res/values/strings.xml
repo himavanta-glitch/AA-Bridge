@@ -21,6 +21,13 @@
     <string name="home_ready_body">Plug into the car, or go wireless.</string>
     <string name="home_connect_wireless">Connect without a cable</string>
     <string name="home_connect_hotspot">Hubungkan lewat hotspot</string>
+    <string name="aa_service_desc">Dipakai hanya untuk menekan menu Mulai atau Hentikan server head unit di Android Auto. Tidak membaca layar aplikasi lain.</string>
+    <string name="home_stop_server">Hentikan server head unit</string>
+    <string name="home_start_server_auto">Nyalakan server otomatis</string>
+    <string name="home_enable_auto">Aktifkan otomatis (aksesibilitas)</string>
+    <string name="notif_stop_title">Mobil terputus</string>
+    <string name="notif_stop_text">Ketuk untuk menghentikan server head unit Android Auto.</string>
+    <string name="notif_stop_action">Hentikan server</string>
     <string name="hotspot_car_name">Mobil (hotspot)</string>
     <string name="home_searching_body">Looking for your car… Keep the car screen on.</string>
     <string name="home_use_another_car">Use another car</string>

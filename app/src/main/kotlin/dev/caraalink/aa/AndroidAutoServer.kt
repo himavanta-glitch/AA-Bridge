@@ -15,9 +15,13 @@ import dev.caraalink.video.CarScreen
 /** Android Auto's developer head unit server: detection, opening its settings, and the "needs a tap" notification. */
 object AndroidAutoServer {
     const val PORT = 5277
-    private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
+    const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
     private const val CHANNEL_ID = "aa_needs_tap"
     private const val NOTIFICATION_ID = 3
+    private const val STOP_NOTIFICATION_ID = 4
+    const val EXTRA_STOP_SERVER = "dev.caraalink.extra.STOP_SERVER"
+    private var autoStartAt = 0L
+    private var autoStartTries = 0
 
     fun isRunning(): Boolean = CarSession.isListening(PORT)
 
@@ -40,6 +44,63 @@ object AndroidAutoServer {
     fun openSettings(context: Context): Boolean {
         val intent = settingsIntent(context) ?: return false
         return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
+    /**
+     * Starts or stops Android Auto's head unit server. With the accessibility service on, the menu is
+     * tapped for the driver; without it, Android Auto's settings open and the driver taps it.
+     */
+    fun request(context: Context, start: Boolean): Boolean {
+        if (AaServerAccessibilityService.isEnabled(context)) {
+            AaServerAccessibilityService.request(
+                if (start) AaServerAccessibilityService.Action.START else AaServerAccessibilityService.Action.STOP,
+            )
+        }
+        return openSettings(context)
+    }
+
+    /** Opening AA Bridge starts the server by itself, at most twice a run and not more than once a minute. */
+    fun autoStartIfNeeded(context: Context) {
+        if (!AaServerAccessibilityService.isEnabled(context)) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (autoStartTries >= 2 || (autoStartAt != 0L && now - autoStartAt < 60_000L)) return
+        val app = context.applicationContext
+        Thread {
+            if (!isRunning()) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    autoStartAt = android.os.SystemClock.elapsedRealtime()
+                    autoStartTries++
+                    request(app, start = true)
+                }
+            }
+        }.start()
+    }
+
+    fun notifyStopServer(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_HIGH),
+        )
+        val open = PendingIntent.getActivity(
+            context, 1,
+            Intent(context, dev.caraalink.MainActivity::class.java)
+                .putExtra(EXTRA_STOP_SERVER, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_bridge)
+            .setContentTitle(context.getString(R.string.notif_stop_title))
+            .setContentText(context.getString(R.string.notif_stop_text))
+            .setContentIntent(open)
+            .addAction(0, context.getString(R.string.notif_stop_action), open)
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager.notify(STOP_NOTIFICATION_ID, notification) }
+    }
+
+    fun cancelStopNotice(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(STOP_NOTIFICATION_ID)
     }
 
     fun notifyNeedsTap(context: Context, notResponding: Boolean = false) {
